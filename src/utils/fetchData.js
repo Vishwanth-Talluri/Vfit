@@ -17,8 +17,41 @@ export const exerciseOptions = {
   };
 
 export const fetchData = async (url, options) => {
-    const response = await fetch(url, options);
-    const data = await response.json();
+    try {
+        // Check if API key is set
+        if (!process.env.REACT_APP_RAPID_API_KEY) {
+            console.error('REACT_APP_RAPID_API_KEY is not set! Please create a .env file with your RapidAPI key.');
+            throw new Error('API key not configured. Please set REACT_APP_RAPID_API_KEY in your .env file.');
+        }
 
-    return data;
+        console.log('Fetching from:', url);
+        console.log('API Key present:', !!process.env.REACT_APP_RAPID_API_KEY);
+        console.log('API Key length:', process.env.REACT_APP_RAPID_API_KEY?.length || 0);
+        
+        const response = await fetch(url, options);
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('API Response Error:', response.status, response.statusText, errorText);
+            
+            // Handle specific error cases
+            if (response.status === 422) {
+                throw new Error(`Invalid request parameters. The API endpoint may not support the requested data.`);
+            } else if (response.status === 401) {
+                throw new Error(`Unauthorized. Please check your API key.`);
+            } else if (response.status === 429) {
+                throw new Error(`Rate limit exceeded. Please try again later.`);
+            } else {
+                throw new Error(`API request failed: ${response.status} ${response.statusText}`);
+            }
+        }
+        
+        const data = await response.json();
+        console.log('API Response:', data);
+        
+        return data;
+    } catch (error) {
+        console.error('Fetch error:', error);
+        throw error;
+    }
 }

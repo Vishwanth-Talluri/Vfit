@@ -10,9 +10,23 @@ const SearchExercises = ({ setExercises, bodyPart, setBodyPart }) => {
 
   useEffect(() => {
     const fetchExercisesData = async () => {
-      const bodyPartsData = await fetchData('https://exercisedb.p.rapidapi.com/exercises/targetList', exerciseOptions);
-
-      setBodyParts(['all', ...bodyPartsData]);
+      try {
+        // Use the correct endpoint for body parts, not target muscles
+        const bodyPartsData = await fetchData('https://exercisedb.p.rapidapi.com/exercises/bodyPartList', exerciseOptions);
+        
+        // Ensure bodyPartsData is an array
+        if (Array.isArray(bodyPartsData)) {
+          setBodyParts(['all', ...bodyPartsData]);
+        } else {
+          console.error('API returned non-array body parts data:', bodyPartsData);
+          // Fallback to common body parts if API fails
+          setBodyParts(['all', 'back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']);
+        }
+      } catch (err) {
+        console.error('Error fetching body parts:', err);
+        // Fallback to common body parts if API fails
+        setBodyParts(['all', 'back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']);
+      }
     };
 
     fetchExercisesData();
@@ -20,19 +34,30 @@ const SearchExercises = ({ setExercises, bodyPart, setBodyPart }) => {
 
   const handleSearch = async () => {
     if (search) {
-      const exercisesData = await fetchData('https://exercisedb.p.rapidapi.com/exercises', exerciseOptions);
+      try {
+        const exercisesData = await fetchData('https://exercisedb.p.rapidapi.com/exercises', exerciseOptions);
 
-      const searchedExercises = exercisesData.filter(
-        (item) => item.name.toLowerCase().includes(search)
-               || item.target.toLowerCase().includes(search)
-               || item.equipment.toLowerCase().includes(search)
-               || item.bodyPart.toLowerCase().includes(search),
-      );
+        // Ensure exercisesData is an array before filtering
+        if (Array.isArray(exercisesData)) {
+          const searchedExercises = exercisesData.filter(
+            (item) => item.name.toLowerCase().includes(search)
+                   || item.target.toLowerCase().includes(search)
+                   || item.equipment.toLowerCase().includes(search)
+                   || item.bodyPart.toLowerCase().includes(search),
+          );
 
-      window.scrollTo({ top: 1800, left: 100, behavior: 'smooth' });
+          window.scrollTo({ top: 1800, left: 100, behavior: 'smooth' });
 
-      setSearch('');
-      setExercises(searchedExercises);
+          setSearch('');
+          setExercises(searchedExercises);
+        } else {
+          console.error('API returned non-array exercises data:', exercisesData);
+          setExercises([]);
+        }
+      } catch (err) {
+        console.error('Error searching exercises:', err);
+        setExercises([]);
+      }
     }
   };
 
